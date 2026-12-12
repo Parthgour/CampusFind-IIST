@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Lost &amp; Found</title>
+<style>
+:root{color-scheme:light dark;--bg:#e8eeec;--card:#fff;--ink:#172b3a;--lost:#b73e32;--found:#176b55}
+@media(prefers-color-scheme:dark){:root{--bg:#101c24;--card:#1a2b36;--ink:#e7f0ee;--lost:#ff9487;--found:#72d3b5}}
+body{margin:0 auto;max-width:960px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",sans-serif}
+h1{font-size:2rem;margin:.3em 0}
+form,.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid #81949c;border-radius:5px;padding:8px;min-width:0;box-sizing:border-box;width:100%}
+label{font-size:.9rem}button{cursor:pointer;font-weight:bold;align-self:end}
+details,.tag{background:var(--card);padding:14px;border-radius:6px}
+summary{cursor:pointer;font-weight:bold}
+.tag{border-left:10px solid var(--found);border-radius:24px 6px 6px 24px;padding-left:20px;overflow-wrap:anywhere}
+.tag.lost{border-color:var(--lost)}.tag img{max-width:100%;max-height:180px}
+#msg{font-weight:bold}
+</style></head><body>
+<h1>Campus Lost &amp; Found</h1>
+<details><summary>Report an item</summary>
+<form id="post">
+<label>What happened<select name="type"><option value="lost">I lost it</option><option value="found">I found it</option></select></label>
+<label>Item name<input name="title" required maxlength="80" placeholder="Black water bottle"></label>
+<label>Tags, comma separated<input name="tags" required maxlength="200" placeholder="bottle, black, steel"></label>
+<label>Location<select name="location" class="loc"></select></label>
+<label>When<input name="when" type="datetime-local" required></label>
+<label>Your email (kept private)<input name="email" type="email" required></label>
+<label>Description (public)<textarea name="description" maxlength="500"></textarea></label>
+<label>Photo (JPG or PNG, up to 3 MB)<input name="file" type="file" accept="image/png,image/jpeg"></label>
+<button>Post report</button>
+</form></details>
+<p id="msg" role="status"></p>
+<h2>Your reports and matches</h2><div id="mine" class="grid"></div>
+<h2>Browse open items</h2>
+<form id="filter">
+<label>Type<select name="type"><option value="">All</option><option value="lost">Lost</option><option value="found">Found</option></select></label>
+<label>Location<select name="location" class="loc"><option value="">All</option></select></label>
+<label>Tag<input name="tag"></label>
+<label>Keyword<input name="q"></label>
+<label>From date<input name="from" type="date"></label>
+<label>To date<input name="to" type="date"></label>
+<button>Apply filters</button><button type="reset">Clear filters</button>
+</form><p id="count"></p><div id="results" class="grid"></div>
+<script>
+const $=s=>document.querySelector(s);
+let tokens=[];try{tokens=JSON.parse(localStorage.getItem('lf')||'[]')}catch{}
+async function api(url,body){
+  const r=await fetch(url,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}
+function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e}
+function card(i,parent){
+  const c=el('article','',parent);c.className='tag '+i.type;
+  el('strong',(i.type==='lost'?'Lost: ':'Found: ')+i.title,c);
+  el('div',i.location+', '+new Date(i.occurred*1000).toLocaleString(),c);
+  el('div','Tags: '+i.tags.join(', '),c);el('p',i.description,c);
+  if(i.photo){const p=el('img','',c);p.src='/photos/'+i.photo;p.alt='Photo of '+i.title}
+  return c}
+async function browse(){
+  const p=new URLSearchParams();
+  for(let [k,v] of new FormData($('#filter'))){if(!v)continue;
+    if(k==='from'||k==='to')v=Math.floor(new Date(v+(k==='from'?'T00:00:00':'T23:59:59')).getTime()/1000);
+    p.set(k,v)}
+  const items=await api('/api/items?'+p);$('#results').replaceChildren();
+  items.forEach(i=>card(i,$('#results')));
+  $('#count').textContent=items.length?items.length+' shown':'No open items here. Clear filters or post a report.'}
+let last='';
+async function refreshMine(){
+  const data=await api('/api/mine',{tokens:tokens.slice(-50)}),key=JSON.stringify(data);
+  if(key===last)return;last=key;const box=$('#mine');box.replaceChildren();
+  if(!data.length)el('p','Reports you post from this browser appear here.',box);
+  for(const r of data){const c=card(r.item,box);
+    if(r.item.status!=='open'){el('b','Resolved',c);continue}
+    el('p',r.matches.length?r.matches.length+' possible match(es)':'No matches yet. We keep checking new reports.',c);
+    for(const m of r.matches){el('p',`Match score ${m.score}/100 (${m.reason})`,c);card(m.item,c)}
+    el('button','Mark as resolved',c).onclick=async()=>{await api('/api/resolve',{token:r.token});await refreshMine();await browse()}}}
+const fail=e=>$('#msg').textContent=e.message;
+$('#post').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;
+  try{const d=Object.fromEntries(new FormData(f)),file=f.elements.file.files[0];delete d.file;
+    d.occurred=Math.floor(new Date(d.when).getTime()/1000);
+    if(file){if(file.size>3e6)throw Error('Photo must be under 3 MB');
+      d.photo=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)})}
+    tokens.push((await api('/api/items',d)).token);try{localStorage.setItem('lf',JSON.stringify(tokens))}catch{}
+    f.reset();$('#msg').textContent='Report posted';await browse();await refreshMine()}
+  catch(x){fail(x)}finally{b.disabled=false}};
+$('#filter').onsubmit=e=>{e.preventDefault();browse().catch(fail)};
+$('#filter').onreset=()=>setTimeout(()=>browse().catch(fail));
+(async()=>{for(const l of await api('/api/locations'))document.querySelectorAll('.loc').forEach(s=>s.add(new Option(l,l)));
+  await browse();await refreshMine();setInterval(()=>refreshMine().catch(fail),3000)})().catch(fail);
+</script></body></html>

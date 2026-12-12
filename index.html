@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusFind — Smart Campus Anti-Spam Lost &amp; Found</title>
+  <style>
+    :root {
+      --bg: #07131d;
+      --panel: #0c1d2b;
+      --panel-2: #102638;
+      --border: #1d3a52;
+      --text: #eaf4fc;
+      --muted: #8ea9c0;
+      --accent: #25c281;
+      --accent-ink: #041911;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #0e293e, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1160px; margin: 0 auto; padding: 20px 18px 72px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .brand-title { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+    .brand-sub { color: var(--muted); font-size: 0.9rem; margin-top: 3px; }
+    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button, input, select, textarea {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
+    button:hover:not(:disabled) { border-color: #3c698e; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border: none; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-ghost { background: transparent; }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+
+    .auth-bar {
+      margin-top: 14px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .auth-forms { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .stats-grid {
+      margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;
+    }
+    .stat-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.84rem; }
+    .stat-value { font-size: 1.38rem; font-weight: 800; margin-top: 6px; }
+
+    .banner-msg {
+      margin-top: 14px; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel); font-size: 0.92rem; display: none;
+    }
+    .banner-msg.error { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; display: block; }
+    .banner-msg.ok { border-color: rgba(37, 194, 129, 0.55); color: #86efac; display: block; }
+
+    .panel {
+      margin-top: 18px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+    }
+    .section-title { margin: 0 0 12px; font-size: 1.15rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.85rem; color: var(--muted); }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+    .items-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 14px; }
+    .item-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .item-card img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; background: #061018; }
+    .badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 999px; background: rgba(37, 194, 129, 0.16); color: #6ee7b7;
+    }
+    .badge.found { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge.trust { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--muted); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .match-box { background: rgba(0,0,0,0.22); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; }
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .loc-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.88rem; }
+    .log-row { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.84rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="brand-title">✦ CampusFind <span class="badge">SIH &amp; Campus Edition</span></div>
+        <div class="brand-sub">Anti-spam lost &amp; found with mandatory sign-up/login for reporting, claim trust scoring, handover codes &amp; analytics</div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn-primary btn-sm" id="btnShowReport">+ Report</button>
+        <button class="btn-ghost btn-sm" id="btnScrollMine">My reports</button>
+        <button class="btn-ghost btn-sm" id="btnScrollBrowse">Browse</button>
+        <button class="btn-ghost btn-sm" id="btnToggleAnalytics">Campus insights</button>
+        <button class="btn-ghost btn-sm" id="btnStorageInfo">Storage status</button>
+      </div>
+    </header>
+
+    <div class="auth-bar" id="authBar">
+      <div id="authStatusText">
+        <strong>Account Required to Report or Claim:</strong> <span class="muted">You can browse open items as a guest, but you must sign up or sign in to submit a report, verify a claim, or mark items resolved.</span>
+      </div>
+      <div class="auth-forms" id="authGuestControls">
+        <button class="btn-sm btn-primary" id="tabRegister">Sign Up (Required to Report)</button>
+        <button class="btn-sm" id="tabLogin">Sign In</button>
+      </div>
+      <div class="auth-forms hidden" id="authUserControls">
+        <span id="loggedInBadge" class="badge"></span>
+        <span id="trustBadge" class="badge trust"></span>
+        <button class="btn-sm" id="btnLogout">Sign Out</button>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="authPanel">
+      <h3 class="section-title" id="authPanelTitle">Create Account on CampusFind</h3>
+      <form id="authForm" class="form-grid">
+        <div class="field" id="nameFieldWrap">
+          <label for="authName">Full Name</label>
+          <input id="authName" type="text" required placeholder="e.g. Parth Gour" />
+        </div>
+        <div class="field">
+          <label for="authEmail">College / Contact Email</label>
+          <input id="authEmail" type="email" required placeholder="student@iist.ac.in" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password (min 6 chars)</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <div class="field" style="justify-content: flex-end;">
+          <button type="submit" class="btn-primary" id="authSubmitBtn">Sign Up &amp; Continue</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="msgBanner" class="banner-msg"></div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Open lost items</div><div class="stat-value" id="statLost">—</div></div>
+      <div class="stat-card"><div class="stat-label">Open found items</div><div class="stat-value" id="statFound">—</div></div>
+      <div class="stat-card"><div class="stat-label">Possible matches</div><div class="stat-value" id="statMatches">—</div></div>
+      <div class="stat-card"><div class="stat-label">Resolved (your reports)</div><div class="stat-value" id="statResolved">—</div></div>
+      <div class="stat-card"><div class="stat-label">Recovery rate</div><div class="stat-value" id="statRecovery">—</div></div>
+      <div class="stat-card"><div class="stat-label">Est. student savings</div><div class="stat-value" id="statSavings">—</div></div>
+    </div>
+
+    <div class="panel hidden" id="analyticsPanel">
+      <h3 class="section-title">Campus Hotspot Analytics &amp; Anti-Spam Audit Trail</h3>
+      <div id="analyticsContent" class="analytics-grid">
+        <div class="muted">Loading campus analytics...</div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="storagePanel">
+      <h3 class="section-title">Persistent Storage &amp; Database Status</h3>
+      <div id="storageDetails" class="muted">Loading storage metrics...</div>
+    </div>
+
+    <div class="panel hidden" id="reportPanel">
+      <h3 class="section-title">+ Report a Lost or Found Item</h3>
+      <form id="reportForm" class="form-grid">
+        <div class="field">
+          <label for="itemType">Type</label>
+          <select id="itemType" required>
+            <option value="lost">Lost</option>
+            <option value="found">Found</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="itemLocation">Campus Location</label>
+          <select id="itemLocation" required></select>
+        </div>
+        <div class="field">
+          <label for="itemTitle">Item Title</label>
+          <input id="itemTitle" type="text" required maxlength="80" placeholder="e.g. Scientific calculator / ID card" />
+        </div>
+        <div class="field">
+          <label for="itemEmail">Relay Contact Email (kept private)</label>
+          <input id="itemEmail" type="email" required maxlength="120" placeholder="student@iist.ac.in" />
+        </div>
+        <div class="field">
+          <label for="itemTags">Tags (comma separated, 1–8)</label>
+          <input id="itemTags" type="text" required maxlength="200" placeholder="calculator, casio, black" />
+        </div>
+        <div class="field">
+          <label for="itemOccurred">When did this happen?</label>
+          <input id="itemOccurred" type="datetime-local" required />
+        </div>
+        <div class="field">
+          <label for="itemClaimHint">Hidden Verification Clue (anti-fake-claim)</label>
+          <input id="itemClaimHint" type="text" maxlength="120" placeholder="e.g. Name initials on back or broken clip" />
+        </div>
+        <div class="field">
+          <label for="itemPhoto">Photo (JPG/PNG under 3 MB, optional)</label>
+          <input id="itemPhoto" type="file" accept="image/jpeg,image/png" />
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="itemDesc">Description</label>
+          <textarea id="itemDesc" maxlength="500" placeholder="Helpful public details without giving away the hidden verification clue..."></textarea>
+        </div>
+        <div class="field" style="grid-column: 1 / -1; flex-direction: row; gap: 10px;">
+          <button type="submit" class="btn-primary">Submit Verified Report</button>
+          <button type="button" class="btn-ghost" id="btnCancelReport">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel" id="mineSection">
+      <h3 class="section-title">Your reports and matches</h3>
+      <div id="mineList" class="items-grid"></div>
+    </div>
+
+    <div class="panel" id="browseSection">
+      <h3 class="section-title">Browse open items</h3>
+      <p class="muted" style="margin-top: -6px; margin-bottom: 14px;">Search by item name, description, tags or filter by location and date.</p>
+      <div class="filters-grid">
+        <div class="field">
+          <label for="filterType">Type</label>
+          <select id="filterType">
+            <option value="">All</option>
+            <option value="lost">Lost</option>
+            <option value="found">Found</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterLocation">Location</label>
+          <select id="filterLocation">
+            <option value="">All</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterTag">Tag</label>
+          <input id="filterTag" type="text" placeholder="e.g. black, bottle" />
+        </div>
+        <div class="field">
+          <label for="filterQ">Search keyword</label>
+          <input id="filterQ" type="text" placeholder="Name or description" />
+        </div>
+        <div class="field">
+          <label for="filterFrom">From date</label>
+          <input id="filterFrom" type="date" />
+        </div>
+        <div class="field">
+          <label for="filterTo">To date</label>
+          <input id="filterTo" type="date" />
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-primary" id="btnApplyFilters">Apply filters</button>
+          <button class="btn-ghost" id="btnClearFilters">Clear filters</button>
+        </div>
+      </div>
+      <div id="itemsList" class="items-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_STORAGE_KEY = "campusfind_item_tokens_v1";
+    let authMode = "register";
+    let currentUser = null;
+
+    const banner = document.getElementById("msgBanner");
+    function showMsg(text, isError = false) {
+      banner.textContent = text;
+      banner.className = "banner-msg " + (isError ? "error" : "ok");
+    }
+    function clearMsg() {
+      banner.className = "banner-msg";
+      banner.textContent = "";
+    }
+
+    function getSavedTokens() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(TOKEN_STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw.map(String) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToken(token) {
+      if (!token) return;
+      const list = getSavedTokens();
+      if (!list.includes(token)) {
+        list.unshift(token);
+        localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+      }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isReg = mode === "register";
+      document.getElementById("authPanel").classList.remove("hidden");
+      document.getElementById("authPanelTitle").textContent = isReg ? "Sign Up for CampusFind" : "Sign In to CampusFind";
+      document.getElementById("nameFieldWrap").classList.toggle("hidden", !isReg);
+      document.getElementById("authName").required = isReg;
+      document.getElementById("authSubmitBtn").textContent = isReg ? "Sign Up & Continue" : "Sign In";
+    }
+
+    function requireAuthOrPrompt(actionLabel) {
+      if (currentUser) return true;
+      setAuthMode("register");
+      document.getElementById("authPanel").scrollIntoView({ behavior: "smooth" });
+      showMsg(`Please sign up or sign in first to ${actionLabel}.`, true);
+      return false;
+    }
+
+    async function refreshAuth() {
+      const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      if (!res.ok) throw new Error("Could not check login status");
+      const data = await res.json();
+      currentUser = data.user || null;
+
+      const guestCtrls = document.getElementById("authGuestControls");
+      const userCtrls = document.getElementById("authUserControls");
+      const statusText = document.getElementById("authStatusText");
+      const btnShowReport = document.getElementById("btnShowReport");
+
+      if (currentUser) {
+        guestCtrls.classList.add("hidden");
+        userCtrls.classList.remove("hidden");
+        document.getElementById("loggedInBadge").textContent = `${currentUser.name} (${currentUser.email})`;
+        document.getElementById("trustBadge").textContent = `Trust Score: ${currentUser.trust_score ?? 100}`;
+        statusText.innerHTML = `<strong>Verified Session:</strong> <span class="muted">Signed in — reporting, claim verification, and handover codes are active.</span>`;
+        btnShowReport.textContent = "+ Report";
+        const emailInput = document.getElementById("itemEmail");
+        if (!emailInput.value) emailInput.value = currentUser.email;
+      } else {
+        guestCtrls.classList.remove("hidden");
+        userCtrls.classList.add("hidden");
+        document.getElementById("reportPanel").classList.add("hidden");
+        btnShowReport.textContent = "+ Report (Sign Up First)";
+        statusText.innerHTML = `<strong>Account Required to Report or Claim:</strong> <span class="muted">Sign up or sign in first before submitting a lost/found report or verifying a claim.</span>`;
+      }
+    }
+
+    async function loadLocations() {
+      const res = await fetch("/api/locations", { credentials: "same-origin" });
+      if (!res.ok) throw new Error("Failed to load campus locations");
+      const locs = await res.json();
+      const locSelect = document.getElementById("itemLocation");
+      const filterSelect = document.getElementById("filterLocation");
+      locSelect.innerHTML = locs.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+      filterSelect.innerHTML = `<option value="">All</option>` + locs.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      return new Date(ts * 1000).toLocaleString();
+    }
+
+    async function loadItemsAndStats() {
+      const params = new URLSearchParams();
+      const typeVal = document.getElementById("filterType").value;
+      const locVal = document.getElementById("filterLocation").value;
+      const tagVal = document.getElementById("filterTag").value.trim();
+      const qVal = document.getElementById("filterQ").value.trim();
+      const fromVal = document.getElementById("filterFrom").value;
+      const toVal = document.getElementById("filterTo").value;
+
+      if (typeVal) params.set("type", typeVal);
+      if (locVal) params.set("location", locVal);
+      if (tagVal) params.set("tag", tagVal);
+      if (qVal) params.set("q", qVal);
+      if (fromVal) params.set("from", String(Math.floor(new Date(fromVal + "T00:00:00").getTime() / 1000)));
+      if (toVal) params.set("to", String(Math.floor(new Date(toVal + "T23:59:59").getTime() / 1000)));
+
+      const [allRes, filteredRes, mineRes, analyticsRes] = await Promise.all([
+        fetch("/api/items", { credentials: "same-origin" }),
+        fetch("/api/items?" + params.toString(), { credentials: "same-origin" }),
+        fetch("/api/mine", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tokens: getSavedTokens() }),
+        }),
+        fetch("/api/analytics", { credentials: "same-origin" }),
+      ]);
+
+      if (!allRes.ok || !filteredRes.ok || !mineRes.ok || !analyticsRes.ok) {
+        throw new Error("Failed to fetch items or analytics from server");
+      }
+
+      const allItems = await allRes.json();
+      const filteredItems = await filteredRes.json();
+      const mineEntries = await mineRes.json();
+      const analytics = await analyticsRes.json();
+
+      const lostOpen = allItems.filter((i) => i.type === "lost").length;
+      const foundOpen = allItems.filter((i) => i.type === "found").length;
+      const matchCount = mineEntries.reduce((acc, entry) => acc + (entry.matches ? entry.matches.length : 0), 0);
+      const resolvedCount = mineEntries.filter((entry) => entry.item && entry.item.status === "resolved").length;
+
+      document.getElementById("statLost").textContent = String(lostOpen);
+      document.getElementById("statFound").textContent = String(foundOpen);
+      document.getElementById("statMatches").textContent = String(matchCount);
+      document.getElementById("statResolved").textContent = String(resolvedCount);
+      document.getElementById("statRecovery").textContent = `${analytics.recovery_rate_pct ?? 0}%`;
+      document.getElementById("statSavings").textContent = `₹${analytics.estimated_savings_inr ?? 0}`;
+
+      renderItemsList(document.getElementById("itemsList"), filteredItems);
+      renderMineList(document.getElementById("mineList"), mineEntries);
+      renderAnalytics(analytics);
+    }
+
+    function renderItemsList(container, items) {
+      if (!items.length) {
+        container.innerHTML = `<p class="muted">No items match right now.</p>`;
+        return;
+      }
+      container.innerHTML = items.map((item) => `
+        <div class="item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="badge ${item.type === "found" ? "found" : ""}">${escapeHtml(item.type)}</span>
+            <span class="badge trust">Trust ${escapeHtml(item.owner_trust_score ?? 100)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="muted">${escapeHtml(item.location)}</span>
+            <span class="muted">Relay: ${escapeHtml(item.relay_contact || "hidden")}</span>
+          </div>
+          ${item.photo ? `<img src="/photos/${escapeHtml(item.photo)}" alt="${escapeHtml(item.title)}" />` : ""}
+          <strong>${escapeHtml(item.title)}</strong>
+          ${item.description ? `<div class="muted">${escapeHtml(item.description)}</div>` : ""}
+          <div class="tags">${(item.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}</div>
+          <div class="muted">${escapeHtml(formatTime(item.occurred))}</div>
+          ${item.type === "found" && item.has_claim_hint ? `
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <input type="text" id="claimGuess_${escapeHtml(item.id)}" placeholder="Enter hidden detail to verify" style="flex:1; padding:6px 8px; font-size:0.84rem;" />
+              <button class="btn-sm" onclick="checkClaim('${escapeHtml(item.id)}')">Verify</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderMineList(container, entries) {
+      if (!entries.length) {
+        container.innerHTML = `<p class="muted">No reports linked yet. Sign up or sign in first, then click "+ Report" to post a lost or found item.</p>`;
+        return;
+      }
+      container.innerHTML = entries.map((entry) => {
+        const it = entry.item;
+        const matchesHtml = (entry.matches || []).map((m) => `
+          <div class="match-box">
+            <strong>Match (${m.score}/100):</strong> ${escapeHtml(m.item.title)} (${escapeHtml(m.item.location)})
+            <div class="muted">${escapeHtml(m.reason)}</div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="item-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge ${it.type === "found" ? "found" : ""}">${escapeHtml(it.type)} · ${escapeHtml(it.status)}</span>
+              <span class="muted">${escapeHtml(it.location)}</span>
+            </div>
+            <strong>${escapeHtml(it.title)}</strong>
+            ${it.description ? `<div class="muted">${escapeHtml(it.description)}</div>` : ""}
+            <div class="tags">${(it.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}</div>
+            ${matchesHtml}
+            ${it.status === "open" ? `
+              <button class="btn-sm" onclick="markResolved('${escapeHtml(entry.token)}', '${escapeHtml(it.id)}')">Mark Resolved</button>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAnalytics(data) {
+      const box = document.getElementById("analyticsContent");
+      const locHtml = (data.by_location || []).length
+        ? data.by_location.map((row) => `<div class="loc-row"><span>${escapeHtml(row.location)}</span><strong>${row.count}</strong></div>`).join("")
+        : `<div class="muted">No campus reports recorded yet.</div>`;
+      const logHtml = (data.recent_audit_logs || []).length
+        ? data.recent_audit_logs.map((row) => `<div class="log-row"><strong>${escapeHtml(row.action)}</strong> — <span class="muted">${escapeHtml(row.detail)}</span></div>`).join("")
+        : `<div class="muted">No audit events yet.</div>`;
+
+      box.innerHTML = `
+        <div class="item-card">
+          <strong>Campus Zone Hotspots</strong>
+          <div class="muted">Verified claims: ${data.verified_claims} · Rejected attempts: ${data.rejected_claims}</div>
+          <div>${locHtml}</div>
+        </div>
+        <div class="item-card">
+          <strong>Security &amp; Anti-Spam Audit Log</strong>
+          <div>${logHtml}</div>
+        </div>
+      `;
+    }
+
+    async function checkClaim(itemId) {
+      if (!requireAuthOrPrompt("verify a claim")) return;
+      const input = document.getElementById("claimGuess_" + itemId);
+      const guess = input ? input.value : "";
+      const res = await fetch("/api/claim/verify", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_id: itemId, guess }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error || "Verification failed", true);
+      showMsg(data.message, !data.verified);
+      await refreshAuth();
+      await loadItemsAndStats();
+    }
+
+    async function markResolved(token, itemId) {
+      if (!requireAuthOrPrompt("mark an item resolved")) return;
+      const res = await fetch("/api/resolve", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, item_id: itemId }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error || "Could not mark resolved", true);
+      showMsg("Item marked as resolved.");
+      await loadItemsAndStats();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("tabRegister").addEventListener("click", () => setAuthMode("register"));
+    document.getElementById("tabLogin").addEventListener("click", () => setAuthMode("login"));
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMsg();
+      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const payload = {
+        name: document.getElementById("authName").value,
+        email: document.getElementById("authEmail").value,
+        password: document.getElementById("authPassword").value,
+      };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error || "Authentication failed", true);
+      document.getElementById("authPanel").classList.add("hidden");
+      document.getElementById("authPassword").value = "";
+      showMsg(authMode === "register" ? "Account created and signed in! You can now report items." : "Signed in successfully!");
+      await refreshAuth();
+      await loadItemsAndStats();
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      showMsg("Signed out.");
+      await refreshAuth();
+      await loadItemsAndStats();
+    });
+
+    document.getElementById("btnShowReport").addEventListener("click", () => {
+      if (!requireAuthOrPrompt("report a lost or found item")) return;
+      document.getElementById("reportPanel").classList.toggle("hidden");
+    });
+    document.getElementById("btnCancelReport").addEventListener("click", () => {
+      document.getElementById("reportPanel").classList.add("hidden");
+    });
+
+    document.getElementById("btnToggleAnalytics").addEventListener("click", async () => {
+      const panel = document.getElementById("analyticsPanel");
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        await loadItemsAndStats();
+      }
+    });
+
+    document.getElementById("btnStorageInfo").addEventListener("click", async () => {
+      const panel = document.getElementById("storagePanel");
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        const res = await fetch("/api/storage", { credentials: "same-origin" });
+        const s = await res.json();
+        document.getElementById("storageDetails").innerHTML = `
+          <div><strong>Database File:</strong> ${escapeHtml(s.db_path)} (${s.db_bytes} bytes)</div>
+          <div><strong>Photos Folder:</strong> ${escapeHtml(s.objects_path)} (${s.photo_count} files, ${s.photo_bytes} bytes)</div>
+          <div><strong>Records:</strong> ${s.users} users · ${s.items} total items (${s.open_items} open, ${s.resolved_items} resolved) · ${s.matches} matches · ${s.claims} claim checks · ${s.audit_logs} audit events</div>
+        `;
+      }
+    });
+
+    document.getElementById("reportForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMsg();
+      if (!requireAuthOrPrompt("submit a report")) return;
+
+      const dtVal = document.getElementById("itemOccurred").value;
+      const occurredSec = dtVal ? Math.floor(new Date(dtVal).getTime() / 1000) : Math.floor(Date.now() / 1000);
+      const fileInput = document.getElementById("itemPhoto");
+      let photoData = null;
+      if (fileInput.files && fileInput.files[0]) {
+        photoData = await readFileAsDataUrl(fileInput.files[0]);
+      }
+
+      const payload = {
+        type: document.getElementById("itemType").value,
+        location: document.getElementById("itemLocation").value,
+        title: document.getElementById("itemTitle").value,
+        email: document.getElementById("itemEmail").value,
+        tags: document.getElementById("itemTags").value,
+        occurred: occurredSec,
+        claim_hint: document.getElementById("itemClaimHint").value,
+        description: document.getElementById("itemDesc").value,
+        photo: photoData,
+      };
+
+      const res = await fetch("/api/items", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error || "Could not submit report", true);
+
+      if (data.token) saveToken(data.token);
+      document.getElementById("reportForm").reset();
+      if (currentUser) document.getElementById("itemEmail").value = currentUser.email;
+      document.getElementById("reportPanel").classList.add("hidden");
+      showMsg("Verified report saved and queued for smart matching!");
+      setTimeout(() => loadItemsAndStats().catch(() => {}), 1200);
+      await refreshAuth();
+      await loadItemsAndStats();
+    });
+
+    document.getElementById("btnApplyFilters").addEventListener("click", () => loadItemsAndStats().catch((err) => showMsg(err.message, true)));
+    document.getElementById("btnClearFilters").addEventListener("click", () => {
+      document.getElementById("filterType").value = "";
+      document.getElementById("filterLocation").value = "";
+      document.getElementById("filterTag").value = "";
+      document.getElementById("filterQ").value = "";
+      document.getElementById("filterFrom").value = "";
+      document.getElementById("filterTo").value = "";
+      loadItemsAndStats().catch((err) => showMsg(err.message, true));
+    });
+    document.getElementById("btnScrollMine").addEventListener("click", () => document.getElementById("mineSection").scrollIntoView({ behavior: "smooth" }));
+    document.getElementById("btnScrollBrowse").addEventListener("click", () => document.getElementById("browseSection").scrollIntoView({ behavior: "smooth" }));
+
+    (async function init() {
+      try {
+        await loadLocations();
+        await refreshAuth();
+        await loadItemsAndStats();
+      } catch (err) {
+        showMsg(err.message || "Failed to fetch", true);
+      }
+    })();
+  </script>
+</body>
+</html>

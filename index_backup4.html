@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFind | Lost &amp; Found</title>
+<style>
+:root{color-scheme:dark;--bg:#07131f;--surface:#102334;--surface2:#152e42;--ink:#e9f4fb;--muted:#a9c0d0;--accent:#53e0b2;--lost:#ff9b86;--found:#70e0b8;--line:#27475c;--shadow:0 18px 40px rgba(0,0,0,.22)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1180px;padding:32px 22px 56px;background:radial-gradient(ellipse at 10% 0%,#123248 0%,transparent 38%),var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:clamp(2rem,4vw,3.2rem);letter-spacing:-.04em;margin:.25em 0 .1em;font-weight:800}
+h1:before{content:"✦ ";color:var(--accent)}
+body>h1+details{margin-top:26px}
+body>h1:after{content:"A smarter way to reunite campus belongings";display:block;font-size:1rem;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:8px}
+h2{font-size:1.35rem;letter-spacing:-.02em;margin:32px 0 14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.brand h1{margin:0}.brand h1:after{display:none}.brand small{display:block;color:var(--muted);margin-top:4px}
+.nav{display:flex;gap:10px;flex-wrap:wrap}.nav a{color:var(--accent);text-decoration:none;border:1px solid var(--line);background:rgba(16,35,52,.7);padding:9px 14px;border-radius:999px;font-weight:700}.nav a:hover{border-color:var(--accent)}
+.dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0 30px}
+.stat{background:linear-gradient(145deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.stat .label{font-size:.86rem;color:var(--muted);font-weight:650}.stat .value{font-size:2rem;font-weight:850;line-height:1.2;margin-top:6px}.stat.loststat .value{color:var(--lost)}.stat.foundstat .value{color:var(--found)}.stat.matchstat .value{color:var(--accent)}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.section-head h2{margin-bottom:8px}.searchbar{max-width:340px}
+
+details,.tag,#filter{background:linear-gradient(145deg,var(--surface2),var(--surface));border:1px solid var(--line);box-shadow:var(--shadow);border-radius:18px}
+details{padding:18px 20px}
+summary{cursor:pointer;font-weight:750;font-size:1.1rem;color:var(--accent);padding:4px}
+form,.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+#post{padding-top:18px}
+label{font-size:.88rem;font-weight:650;color:var(--muted);display:flex;flex-direction:column;gap:7px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:#091b29;border:1px solid #34566b;border-radius:12px;padding:12px 13px;min-width:0;box-sizing:border-box;width:100%;transition:border-color .15s,transform .15s,background .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(83,224,178,.13)}
+textarea{min-height:110px;resize:vertical}
+button{cursor:pointer;font-weight:750;align-self:end;background:linear-gradient(135deg,#41d7a7,#27b98b);color:#05251c;border:0;box-shadow:0 8px 20px rgba(39,185,139,.18)}
+button:hover{transform:translateY(-1px);filter:brightness(1.06)}
+button:disabled{opacity:.6;cursor:wait;transform:none}
+#filter{padding:18px;margin-top:14px}
+#filter button[type=reset]{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.tag{border-left:5px solid var(--found);border-radius:16px;padding:18px;overflow-wrap:anywhere;box-shadow:0 10px 25px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:10px}
+.tag.lost{border-left-color:var(--lost)}
+.tag strong{font-size:1.04rem}
+.tag img{max-width:100%;max-height:220px;object-fit:contain;border-radius:12px}
+.tag p{margin:.25em 0;color:var(--muted)}
+.tag button{margin-top:auto}
+/* Match-focused visual hierarchy */
+.match-count{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:6px 10px;border-radius:999px;background:rgba(83,224,178,.12);border:1px solid rgba(83,224,178,.35);color:var(--accent);font-weight:800;font-size:.86rem}
+.match-panel{margin-top:8px;padding:14px;border:1px solid rgba(83,224,178,.42);border-radius:16px;background:linear-gradient(145deg,rgba(83,224,178,.10),rgba(16,35,52,.7));display:grid;gap:10px}
+.match-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.match-score{font-weight:850;color:#05251c;background:linear-gradient(135deg,#7ef0c9,#43d7a8);padding:6px 10px;border-radius:999px;font-size:.85rem}
+.match-reason{font-size:.9rem;color:var(--muted);margin:0}
+.match-panel .tag{margin:0;padding:13px;background:rgba(7,19,31,.5);box-shadow:none}
+.match-panel .tag strong{font-size:.98rem}
+.match-panel button{margin-top:8px}
+#msg{font-weight:bold;color:var(--accent);min-height:1.5em}
+#count{color:var(--accent);font-weight:700}
+@media(max-width:850px){.dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){body{padding:18px 14px 40px}form,.grid{grid-template-columns:1fr}details,#filter,.tag{padding:14px}h2{margin-top:24px}.dashboard{grid-template-columns:1fr 1fr}.nav{width:100%}.nav a{flex:1;text-align:center}.topbar{align-items:flex-start}}
+@media(max-width:390px){.dashboard{grid-template-columns:1fr}}
+</style></head><body>
+<header class="topbar" id="home"><div class="brand"><h1>CampusFind</h1><small>A smarter way to reunite campus belongings</small></div><nav class="nav" aria-label="Main navigation"><a href="#report">+ Report</a><a href="#mine-section">My reports</a><a href="#browse-section">Browse</a></nav></header>
+<section class="dashboard" aria-label="CampusFind dashboard statistics"><div class="stat loststat"><div class="label">Open lost items</div><div class="value" id="stat-lost">—</div></div><div class="stat foundstat"><div class="label">Open found items</div><div class="value" id="stat-found">—</div></div><div class="stat matchstat"><div class="label">Possible matches</div><div class="value" id="stat-matches">—</div></div><div class="stat"><div class="label">Resolved (your reports)</div><div class="value" id="stat-resolved">—</div></div></section>
+<details id="report"><summary>＋ Report an item</summary>
+<form id="post">
+<label>What happened<select name="type"><option value="lost">I lost it</option><option value="found">I found it</option></select></label>
+<label>Item name<input name="title" required maxlength="80" placeholder="Black water bottle"></label>
+<label>Tags, comma separated<input name="tags" required maxlength="200" placeholder="bottle, black, steel"></label>
+<label>Location<select name="location" class="loc"></select></label>
+<label>When<input name="when" type="datetime-local" required></label>
+<label>Your email (kept private)<input name="email" type="email" required></label>
+<label>Description (public)<textarea name="description" maxlength="500"></textarea></label>
+<label>Photo (JPG or PNG, up to 3 MB)<input name="file" type="file" accept="image/png,image/jpeg"></label>
+<button>Post report</button>
+</form></details>
+<p id="msg" role="status"></p>
+<section id="mine-section"><h2>Your reports and matches</h2><div id="mine" class="grid"></div></section>
+<section id="browse-section"><div class="section-head"><h2>Browse open items</h2></div>
+<form id="filter">
+<label>Type<select name="type"><option value="">All</option><option value="lost">Lost</option><option value="found">Found</option></select></label>
+<label>Location<select name="location" class="loc"><option value="">All</option></select></label>
+<label>Tag<input name="tag"></label>
+<label>Keyword<input name="q"></label>
+<label>From date<input name="from" type="date"></label>
+<label>To date<input name="to" type="date"></label>
+<button>Apply filters</button><button type="reset">Clear filters</button>
+</form><p id="count"></p><div id="results" class="grid"></div></section>
+<script>
+const $=s=>document.querySelector(s);
+let tokens=[];try{tokens=JSON.parse(localStorage.getItem('lf')||'[]')}catch{}
+async function api(url,body){
+  const r=await fetch(url,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}
+function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;parent.append(e);return e}
+let statsItems=[];
+function updateStats(own=[]){const lost=statsItems.filter(i=>i.type==='lost').length,found=statsItems.filter(i=>i.type==='found').length;$('#stat-lost').textContent=lost;$('#stat-found').textContent=found;$('#stat-matches').textContent=own.reduce((n,r)=>n+(r.item.status==='open'?r.matches.length:0),0);$('#stat-resolved').textContent=own.filter(r=>r.item.status!=='open').length}
+function card(i,parent){
+  const c=el('article','',parent);c.className='tag '+i.type;
+  el('strong',(i.type==='lost'?'Lost: ':'Found: ')+i.title,c);
+  el('div',i.location+', '+new Date(i.occurred*1000).toLocaleString(),c);
+  el('div','Tags: '+i.tags.join(', '),c);el('p',i.description,c);
+  if(i.photo){const p=el('img','',c);p.src='/photos/'+i.photo;p.alt='Photo of '+i.title}
+  return c}
+async function browse(){
+  const p=new URLSearchParams();
+  for(let [k,v] of new FormData($('#filter'))){if(!v)continue;
+    if(k==='from'||k==='to')v=Math.floor(new Date(v+(k==='from'?'T00:00:00':'T23:59:59')).getTime()/1000);
+    p.set(k,v)}
+  const items=await api('/api/items?'+p);$('#results').replaceChildren();
+  try{statsItems=await api('/api/items');}catch{statsItems=items}updateStats();
+  items.forEach(i=>card(i,$('#results')));
+  $('#count').textContent=items.length?items.length+' shown':'No open items here. Clear filters or post a report.'}
+let last='';
+async function refreshMine(){
+  const data=await api('/api/mine',{tokens:tokens.slice(-50)}),key=JSON.stringify(data);updateStats(data);
+  if(key===last)return;last=key;const box=$('#mine');box.replaceChildren();
+  if(!data.length)el('p','Reports you post from this browser appear here.',box);
+  for(const r of data){const c=card(r.item,box);
+    if(r.item.status!=='open'){el('b','Resolved',c);continue}
+    if(r.matches.length){
+      el('div',r.matches.length+' possible match'+(r.matches.length===1?'':'es'),c).className='match-count';
+      for(const m of r.matches){
+        const panel=el('section','',c);panel.className='match-panel';
+        const top=el('div','',panel);top.className='match-top';
+        el('span','Potential match',top).className='match-count';
+        el('span',m.score+'/100 match score',top).className='match-score';
+        el('p',m.reason||'Similar item details',panel).className='match-reason';
+        card(m.item,panel);
+      }
+    }else el('p','No matches yet. We keep checking new reports.',c);
+    el('button','Mark as resolved',c).onclick=async()=>{await api('/api/resolve',{token:r.token});await refreshMine();await browse()}}}
+const fail=e=>$('#msg').textContent=e.message;
+$('#post').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;
+  try{const d=Object.fromEntries(new FormData(f)),file=f.elements.file.files[0];delete d.file;
+    d.occurred=Math.floor(new Date(d.when).getTime()/1000);
+    if(file){if(file.size>3e6)throw Error('Photo must be under 3 MB');
+      d.photo=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)})}
+    tokens.push((await api('/api/items',d)).token);try{localStorage.setItem('lf',JSON.stringify(tokens))}catch{}
+    f.reset();$('#msg').textContent='Report posted';await browse();await refreshMine()}
+  catch(x){fail(x)}finally{b.disabled=false}};
+$('#filter').onsubmit=e=>{e.preventDefault();browse().catch(fail)};
+$('#filter').onreset=()=>setTimeout(()=>browse().catch(fail));
+(async()=>{for(const l of await api('/api/locations'))document.querySelectorAll('.loc').forEach(s=>s.add(new Option(l,l)));
+  await browse();await refreshMine();setInterval(()=>refreshMine().catch(fail),3000)})().catch(fail);
+</script></body></html>
